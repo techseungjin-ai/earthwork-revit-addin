@@ -1,7 +1,7 @@
-param([Parameter(Mandatory=$true)][string]$Destination)
+﻿param([Parameter(Mandatory=$true)][string]$Destination)
 $ErrorActionPreference='Stop'
 $repo=Split-Path -Parent $PSScriptRoot
-$version='0.4.3'
+$version='0.4.4'
 $name='CivilBIM-'+$version
 $package=Join-Path $repo ('artifacts\'+$name)
 $zip=$package+'.zip'

@@ -9,7 +9,13 @@ public static class ProjectionComparison
     public static bool Equivalent(string a,string b)
     {
         if(string.IsNullOrWhiteSpace(a)||string.IsNullOrWhiteSpace(b))return false;
+        if(IsDirectId(a)||IsDirectId(b))return string.Equals(SiteDataset.ProjectionId(a),SiteDataset.ProjectionId(b),StringComparison.OrdinalIgnoreCase);
         return Signature(a)==Signature(b);
+    }
+    private static bool IsDirectId(string s)
+    {
+        var t=s.Trim();
+        return t.StartsWith("EPSG:",StringComparison.OrdinalIgnoreCase)||t.StartsWith("NGI:",StringComparison.OrdinalIgnoreCase);
     }
     private static string Signature(string wkt)
     {

@@ -9,7 +9,7 @@ public sealed class App : IExternalApplication
         const string tab="토공사";
         try {app.CreateRibbonTab(tab);} catch(Autodesk.Revit.Exceptions.ArgumentException) { }
         var site=app.CreateRibbonPanel(tab,"대지 작성 / 수정");
-        site.AddItem(Button("CivilBimSite","SHP 지형·도로\n주변건물",typeof(App).Assembly.Location,typeof(ContextCommand).FullName!));
+        site.AddItem(Button("CivilBimSite","SHP·NGI 지형\n도로·주변건물",typeof(App).Assembly.Location,typeof(ContextCommand).FullName!));
         site.AddItem(Button("CivilBimSiteAlign","대지 방향\n선으로 맞춤",typeof(App).Assembly.Location,typeof(SiteAlignmentCommand).FullName!));
         site.AddItem(Button("CivilBimRoadMerge","도로 구획\n합치기",typeof(App).Assembly.Location,typeof(RoadMergeCommand).FullName!));
         site.AddItem(Button("CivilBimTerrainMove","지형점\n일괄 이동",typeof(App).Assembly.Location,typeof(TerrainMoveCommand).FullName!));

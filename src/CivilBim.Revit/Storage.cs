@@ -8,6 +8,11 @@ namespace CivilBim.Revit;
 public sealed class Settings
 {
     public string SiteFolder {get;set;}="";
+    public SiteDataFormat SiteFormat {get;set;}=SiteDataFormat.Auto;
+    public double SiteCropWidth {get;set;}
+    public double SiteCropHeight {get;set;}
+    public double? SiteCropCenterE {get;set;}
+    public double? SiteCropCenterN {get;set;}
     public string TerrainType {get;set;}="";
     public string RoadType {get;set;}="";
     public string BuildingMaterial {get;set;}="";

@@ -1,4 +1,4 @@
-param([string]$AssemblyDirectory)
+﻿param([string]$AssemblyDirectory)
 $ErrorActionPreference='Stop'
 $repo=Split-Path -Parent $PSScriptRoot
 Push-Location $repo
@@ -13,7 +13,7 @@ try {
     }
     dotnet run --project tests/CivilBim.Checks --no-restore
     if($LASTEXITCODE -ne 0){throw 'checks 실패'}
-    $package=Join-Path $repo 'artifacts\CivilBIM-0.4.3'
+    $package=Join-Path $repo 'artifacts\CivilBIM-0.4.4'
     if(Test-Path -LiteralPath $package){Remove-Item -LiteralPath $package -Recurse -Force}
     $payload=Join-Path $package 'payload'
     New-Item -ItemType Directory -Path $payload -Force | Out-Null

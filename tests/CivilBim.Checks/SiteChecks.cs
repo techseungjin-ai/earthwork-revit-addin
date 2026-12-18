@@ -130,4 +130,294 @@ public static class SiteChecks
         if(Math.Abs(polygon.Area-64)>1e-6)throw new Exception("건물 중정 구멍 처리가 잘못되었습니다.");
         Console.WriteLine($"PASS 폴더 입력/축척 독립/중정; roads={d.Roads.Area:F3}m² buildings={d.Buildings.Count} points={d.Points.Count}");
     }
+    public static void NgiAndCrop()
+    {
+        var temp=Path.Combine(Path.GetTempPath(),"civilbim-ngi-check-"+Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(temp);
+        try
+        {
+            var baseName=Path.Combine(temp,"(B010)수치지도_377092240_2010_00000000000001");
+            System.Text.Encoding.RegisterProvider(System.Text.CodePagesEncodingProvider.Instance);
+            var cp949=System.Text.Encoding.GetEncoding(949);
+            var ngi="""
+<LAYER_START>
+$LAYER_ID
+1
+$END
+$LAYER_NAME
+"F0010000"
+$END
+<HEADER>
+$VERSION
+1
+$END
+$GEOMETRIC_METADATA
+MASK(LINESTRING,POINT)
+DIM(2)
+BOUND(208400.0, 520000.0, 208600.0, 520200.0)
+$END
+<END>
+<DATA>
+$RECORD 1
+LINESTRING
+2
+208400.000 520000.000
+208600.000 520000.000
+LINEGATTR(1)
+$RECORD 2
+LINESTRING
+2
+208400.000 520100.000
+208600.000 520100.000
+LINEGATTR(1)
+$RECORD 3
+LINESTRING
+2
+208400.000 520200.000
+208600.000 520200.000
+LINEGATTR(1)
+<END>
+<LAYER_END>
+<LAYER_START>
+$LAYER_ID
+2
+$END
+$LAYER_NAME
+"F0020000"
+$END
+<HEADER>
+$VERSION
+1
+$END
+$GEOMETRIC_METADATA
+MASK(POINT)
+DIM(2)
+$END
+<END>
+<DATA>
+$RECORD 10
+POINT
+208500.000 520100.000
+SYMBOLGATTR(0)
+$RECORD 11
+POINT
+208410.000 520010.000
+SYMBOLGATTR(0)
+<END>
+<LAYER_END>
+<LAYER_START>
+$LAYER_ID
+3
+$END
+$LAYER_NAME
+"A0010000"
+$END
+<HEADER>
+$VERSION
+1
+$END
+$GEOMETRIC_METADATA
+MASK(LINESTRING,POLYGON)
+DIM(2)
+$END
+<END>
+<DATA>
+$RECORD 20
+LINESTRING
+2
+208400.000 520050.000
+208600.000 520050.000
+LINEGATTR(1)
+$RECORD 21
+POLYGON
+NUMPARTS 1
+5
+208450.000 520090.000
+208550.000 520090.000
+208550.000 520110.000
+208450.000 520110.000
+208450.000 520090.000
+REGIONGATTR(1)
+<END>
+<LAYER_END>
+<LAYER_START>
+$LAYER_ID
+4
+$END
+$LAYER_NAME
+"B0010000"
+$END
+<HEADER>
+$VERSION
+1
+$END
+$GEOMETRIC_METADATA
+MASK(POLYGON)
+DIM(2)
+$END
+<END>
+<DATA>
+$RECORD 30
+POLYGON
+NUMPARTS 2
+5
+208490.000 520090.000
+208510.000 520090.000
+208510.000 520110.000
+208490.000 520110.000
+208490.000 520090.000
+5
+208495.000 520095.000
+208505.000 520095.000
+208505.000 520105.000
+208495.000 520105.000
+208495.000 520095.000
+REGIONGATTR(1)
+$RECORD 31
+POLYGON
+NUMPARTS 1
+5
+208405.000 520005.000
+208415.000 520005.000
+208415.000 520015.000
+208405.000 520015.000
+208405.000 520005.000
+REGIONGATTR(1)
+<END>
+<LAYER_END>
+""";
+            var nda="""
+<LAYER_START>
+$LAYER_ID
+1
+$END
+$LAYER_NAME
+"F0010000"
+$END
+<HEADER>
+$VERSION
+1
+$END
+$ASPATIAL_FIELD_DEF
+ATTRIB("ID",NUMERIC, 9, 0, TRUE)
+ATTRIB("구분",STRING, 256, 0, TRUE)
+ATTRIB("등고수치",NUMERIC, 9, 3, TRUE)
+ATTRIB("UFID",STRING, 256, 0, TRUE)
+$END
+<END>
+<DATA>
+$RECORD 1
+1, "계곡선", 10.000, "UFID-C1"
+$RECORD 2
+2, "계곡선", 20.000, "UFID-C2"
+$RECORD 3
+3, "계곡선", 30.000, "UFID-C3"
+<END>
+<LAYER_END>
+<LAYER_START>
+$LAYER_ID
+2
+$END
+$LAYER_NAME
+"F0020000"
+$END
+<HEADER>
+$VERSION
+1
+$END
+$ASPATIAL_FIELD_DEF
+ATTRIB("ID",NUMERIC, 9, 0, TRUE)
+ATTRIB("수치",NUMERIC, 9, 3, TRUE)
+ATTRIB("UFID",STRING, 256, 0, TRUE)
+$END
+<END>
+<DATA>
+$RECORD 10
+10, 20.000, "UFID-S1"
+$RECORD 11
+11, 12.500, "UFID-S2"
+<END>
+<LAYER_END>
+<LAYER_START>
+$LAYER_ID
+3
+$END
+$LAYER_NAME
+"A0010000"
+$END
+<HEADER>
+$VERSION
+1
+$END
+$ASPATIAL_FIELD_DEF
+ATTRIB("ID",NUMERIC, 9, 0, TRUE)
+ATTRIB("UFID",STRING, 256, 0, TRUE)
+$END
+<END>
+<DATA>
+$RECORD 20
+20, "UFID-RL"
+$RECORD 21
+21, "UFID-RP"
+<END>
+<LAYER_END>
+<LAYER_START>
+$LAYER_ID
+4
+$END
+$LAYER_NAME
+"B0010000"
+$END
+<HEADER>
+$VERSION
+1
+$END
+$ASPATIAL_FIELD_DEF
+ATTRIB("ID",NUMERIC, 9, 0, TRUE)
+ATTRIB("명칭",STRING, 256, 0, TRUE)
+ATTRIB("층수",NUMERIC, 9, 0, TRUE)
+ATTRIB("UFID",STRING, 256, 0, TRUE)
+$END
+<END>
+<DATA>
+$RECORD 30
+30, "중정건물, 본관", 4, "UFID-B1"
+$RECORD 31
+31, "외곽건물", 2, "UFID-B2"
+<END>
+<LAYER_END>
+""";
+            var xml="""
+<?xml version="1.0" encoding="UTF-8"?>
+<메타>
+ <도엽번호>377092240</도엽번호>
+ <축척코드>1:1,000</축척코드>
+ <좌표계구분코드>GRS80</좌표계구분코드>
+</메타>
+""";
+            File.WriteAllText(baseName+".ngi",ngi,cp949);
+            File.WriteAllText(baseName+".nda",nda,cp949);
+            File.WriteAllText(baseName+".xml",xml,System.Text.Encoding.UTF8);
+
+            var full=SiteDataset.Load(temp,1000,10);
+            if(full.ResolvedFormat!=SiteDataFormat.Ngi)throw new Exception("NGI 자동 감지 실패");
+            if(full.Frame.Crs!="EPSG:5186")throw new Exception($"NGI EPSG:5186 판정 실패: {full.Frame.Crs}");
+            if(Math.Abs(full.Roads.Area-2000)>1e-3)throw new Exception($"NGI 도로 면적 오류: {full.Roads.Area}");
+            if(full.Buildings.Count!=2)throw new Exception($"NGI 건물 수 오류: {full.Buildings.Count}");
+            var b1=full.Buildings.Single(b=>b.Id=="UFID-B1");
+            if(Math.Abs(b1.Footprint.Area-300)>1e-3 || Math.Abs(b1.Height-13.2)>1e-6)throw new Exception($"NGI 중정 건물 면적/층고 오류: area={b1.Footprint.Area}, h={b1.Height}");
+
+            var cropped=SiteDataset.Load(temp,1000,10,crop:new SiteCrop(40,40,208500,520100));
+            if(cropped.Points.Any(p=>Math.Abs(p.X)>20.001 || Math.Abs(p.Y)>20.001))throw new Exception("범위 자르기 밖 지형점이 남아 있습니다.");
+            if(Math.Abs(cropped.Roads.Area-800)>1e-2)throw new Exception($"범위 자르기 도로 면적 오류: {cropped.Roads.Area}");
+            if(cropped.Buildings.Count!=1 || cropped.Buildings[0].Id!="UFID-B1")throw new Exception($"범위 자르기 건물 필터 오류: {cropped.Buildings.Count}");
+            if(Math.Abs(cropped.Frame.Easting-208500)>1e-6 || Math.Abs(cropped.Frame.Northing-520100)>1e-6)throw new Exception("범위 자르기 중심 원점 설정 오류");
+
+            var croppedRotated=SiteDataset.Load(temp,1000,10,rotationDegrees:30,crop:new SiteCrop(40,40,208500,520100));
+            if(croppedRotated.Points.Count!=cropped.Points.Count || Math.Abs(croppedRotated.Roads.Area-cropped.Roads.Area)>1e-2)throw new Exception("범위 자르기 + 회전 정합 오류");
+
+            Console.WriteLine("PASS NGI/NDA 파서(EUC-KR/중정/EPSG:5186) + 범위 자르기 + 회전 정합");
+        }
+        finally { if(Directory.Exists(temp))Directory.Delete(temp,true); }
+    }
 }

@@ -1,4 +1,4 @@
-param([string]$AssemblyDirectory,[string]$RevitDirectory)
+﻿param([string]$AssemblyDirectory,[string]$RevitDirectory)
 $ErrorActionPreference='Stop'
 if(!$AssemblyDirectory){$AssemblyDirectory=Join-Path (Split-Path -Parent $PSScriptRoot) 'src\CivilBim.Revit\bin\Release\net10.0-windows'}
 $AssemblyDirectory=(Resolve-Path -LiteralPath $AssemblyDirectory).Path
@@ -21,7 +21,7 @@ if(Test-Path -LiteralPath $checks){
     }
 }
 $addins=Join-Path $env:APPDATA 'Autodesk\Revit\Addins\2027'
-$target=Join-Path $addins 'CivilBIM\0.4.3'
+$target=Join-Path $addins 'CivilBIM\0.4.4'
 New-Item -ItemType Directory -Path $target -Force | Out-Null
 foreach($file in (Get-ChildItem -LiteralPath $AssemblyDirectory -File | Where-Object {$_.Extension -in '.dll','.json','.pdb'})){
     $destination=Join-Path $target $file.Name

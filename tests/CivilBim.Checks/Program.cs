@@ -53,6 +53,21 @@ int checks=0;
     Console.WriteLine("PASS CAD 사면선 교차 분할 및 끊어진 경계 검사");
 }
 LocalFlowChecks.Run();
+if(args.Length>=2&&args[0]=="--verify-site")
+{
+    var dir=args[1];
+    var fmt=args.Length>=3?Enum.Parse<SiteDataFormat>(args[2],true):SiteDataFormat.Auto;
+    var sc=args.Length>=4?int.Parse(args[3]):1000;
+    var sp=sc<=1000?2.0:sc<=5000?5.0:10.0;
+    SiteCrop? crop=args.Length>=6?new SiteCrop(double.Parse(args[4]),double.Parse(args[5])):null;
+    var info=SiteDataset.InspectFolder(dir);
+    Console.WriteLine($"InspectFolder: SHP={info.ShpContourCount}, NGI={info.NgiFileCount}");
+    var site=SiteDataset.Load(dir,sc,sp,format:fmt,crop:crop);
+    Console.WriteLine($"Loaded: Format={site.ResolvedFormat}, CRS={site.Frame.Crs}, Points={site.Points.Count:N0}, RoadsArea={site.Roads.Area:F1}m2, Buildings={site.Buildings.Count}");
+    Console.WriteLine($"FullBounds: {site.FullBounds.Width:F1}x{site.FullBounds.Height:F1}m, AppliedBounds: {site.AppliedBounds.Width:F1}x{site.AppliedBounds.Height:F1}m");
+    foreach(var line in site.Log)Console.WriteLine("  "+line);
+    return;
+}
 if(args.Length==2&&args[0]=="--large-site")
 {
     var site=SiteDataset.Load(args[1],5000,5,rotationDegrees:-86.037,rotationPivot:new Point3(-1.830,-1.177));
@@ -65,6 +80,7 @@ if(args.Length==2&&args[0]=="--large-site")
 SiteChecks.Soil();
 SiteChecks.SiteRotation();
 SiteChecks.Rotation();
+SiteChecks.NgiAndCrop();
 void Assert(bool yes,string name) {if(!yes) throw new Exception(name); checks++;Console.WriteLine("PASS "+name);}
 void Reject(Action f,string name) {try {f();} catch(InvalidDataException) {Assert(true,name);return;}throw new Exception("Expected rejection: "+name);}
 var frame=new SiteFrame("EPSG:5186",206600,550200,10,30); var p=new Point3(206637.937,550198.82,13.58); var q=frame.ToSurvey(frame.ToLocal(p));

@@ -8,18 +8,42 @@ namespace CivilBim.Revit;
 public sealed record ContextResult(Toposolid Terrain,List<ElementId> Roads,List<ElementId> Buildings,View3D View,SiteDataset Dataset,TerrainMesh Surface,List<string> Log);
 public static class ContextBuilder
 {
+    public static int RevitMaxToposolidPoints()
+    {
+        try
+        {
+            var ini=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),"Autodesk","Revit","Autodesk Revit 2027","Revit.ini");
+            if(File.Exists(ini))
+            {
+                foreach(var line in File.ReadLines(ini))
+                {
+                    var t=line.Trim();
+                    if(!t.StartsWith("NativeToposolidMaxPointThreshold=",StringComparison.OrdinalIgnoreCase))continue;
+                    if(int.TryParse(t.Split('=',2)[1].Trim(),out var limit)&&limit>=1000)return limit;
+                }
+            }
+        }
+        catch { }
+        return 20000;
+    }
     public static ContextResult Generate(Document doc,Settings s)
     {
         Guard.Finite(s.TerrainReductionPercent);if(s.TerrainReductionPercent<0||s.TerrainReductionPercent>=100)throw new InvalidDataException("지형점 감소율 범위는 0 이상100 미만입니다.");
         var previous=Storage.Generated(doc);
         if(previous.Any(x=>x.Info.Kind is "Terrain" or "Road" or "Building"))throw new InvalidDataException("이미 CivilBIM 대지가 있습니다. 회전값만 바꿔 기존 대지를 회전하지는 않습니다. 새 프로젝트에서 실행하거나 기존 생성 대지·도로·건물을 먼저 정리하세요.");
-        var data=SiteDataset.Load(s.SiteFolder,s.Scale,s.Sampling,s.BuildingFloorHeight,rotationDegrees:s.Frame.RotationDegrees,rotationPivot:s.SiteRotationPivot);s.Frame=data.Frame;
+        SiteCrop? crop=s.SiteCropWidth>0||s.SiteCropHeight>0||s.SiteCropCenterE.HasValue||s.SiteCropCenterN.HasValue
+            ?new SiteCrop(s.SiteCropWidth,s.SiteCropHeight,s.SiteCropCenterE,s.SiteCropCenterN)
+            :null;
+        var data=SiteDataset.Load(s.SiteFolder,s.Scale,s.Sampling,s.BuildingFloorHeight,rotationDegrees:s.Frame.RotationDegrees,rotationPivot:s.SiteRotationPivot,format:s.SiteFormat,crop:crop);s.Frame=data.Frame;
+        var revitLimit=RevitMaxToposolidPoints();
+        if(data.Points.Count>revitLimit)
+            throw new InvalidDataException($"생성할 지형점이 {data.Points.Count:N0}개로 현재 Revit 2027 최대 정점 한도({revitLimit:N0}개)를 초과합니다. '범위 자르기(가로×세로 m)'를 줄이거나 원본 축척 분모(샘플 간격)를 높여 {revitLimit:N0}개 이하로 맞춘 뒤 다시 실행하세요.");
         var log=data.Log;var roads=new List<ElementId>();var buildings=new List<ElementId>();
         var terrainType=doc.GetElement(s.TerrainType) as ToposolidType??throw new InvalidDataException("선택한 지형 유형이 없습니다.");
         var roadType=doc.GetElement(s.RoadType) as ToposolidType??throw new InvalidDataException("선택한 도로 유형이 없습니다.");
         var material=doc.GetElement(s.BuildingMaterial) as Material??throw new InvalidDataException("선택한 건물 재질이 없습니다.");
         var level=new FilteredElementCollector(doc).OfClass(typeof(Level)).Cast<Level>().OrderBy(l=>Math.Abs(l.Elevation)).FirstOrDefault()??throw new InvalidDataException("레벨이 필요합니다.");
-        using var group=new TransactionGroup(doc,"CivilBIM SHP 대지 작성");group.Start();Toposolid terrain;TerrainMesh surface;
+        using var group=new TransactionGroup(doc,"CivilBIM 수치지도 대지 작성");group.Start();Toposolid terrain;TerrainMesh surface;
         var batch=Guid.NewGuid().ToString();
         using(var t=new Transaction(doc,"SHP 지형"))
         {

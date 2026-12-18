@@ -1,5 +1,6 @@
 using System.Buffers.Binary;
 using System.Text;
+using NetTopologySuite.Geometries;
 
 namespace CivilBim.Core;
 
@@ -91,7 +92,7 @@ public sealed class ShapeDataset
         }
         return rows;
     }
-    public List<Point3> TerrainPoints(string elevationField, double spacing, int maxPoints=20000)
+    public List<Point3> TerrainPoints(string elevationField, double spacing, int maxPoints=20000, Envelope? clipBounds=null)
     {
         Guard.Finite(spacing); if(spacing<=0) throw new InvalidDataException("샘플 간격은 양수여야 합니다.");
         var result=new Dictionary<(long,long),Point3>();
@@ -115,17 +116,51 @@ public sealed class ShapeDataset
             else if(f.Type is not (11 or 13 or 18)) throw new InvalidDataException("2D SHP는 DBF 표고 필드가 필요합니다.");
             foreach(var part in f.Parts)
             {
-                for(var i=0;i<part.Count;i++)
+                if(part.Count==0) continue;
+                if(part.Count==1)
                 {
-                    var p=z.HasValue?part[i] with {Z=z.Value}:part[i]; Add(p);
-                    if(i==0) continue;
-                    var a=z.HasValue?part[i-1] with {Z=z.Value}:part[i-1]; var n=(int)Math.Ceiling(a.DistanceXY(p)/spacing);
+                    var p=z.HasValue?part[0] with {Z=z.Value}:part[0];
+                    if(clipBounds==null || clipBounds.Contains(p.X,p.Y)) Add(p);
+                    continue;
+                }
+                for(var i=1;i<part.Count;i++)
+                {
+                    var a=z.HasValue?part[i-1] with {Z=z.Value}:part[i-1];
+                    var p=z.HasValue?part[i] with {Z=z.Value}:part[i];
+                    if(clipBounds!=null)
+                    {
+                        if(!ClipSegment(a,p,clipBounds,out a,out p)) continue;
+                    }
+                    Add(a);
+                    var n=(int)Math.Ceiling(a.DistanceXY(p)/spacing);
                     if(n>maxPoints) throw new InvalidDataException("너무 긴 선분/작은 간격.");
                     for(var j=1;j<n;j++) {var t=(double)j/n; Add(new(a.X+t*(p.X-a.X),a.Y+t*(p.Y-a.Y),a.Z+t*(p.Z-a.Z)));}
+                    Add(p);
                 }
             }
         }
-        if(result.Count<3) throw new InvalidDataException("지형점 3개 이상 필요.");
+        if(clipBounds==null && result.Count<3) throw new InvalidDataException("지형점 3개 이상 필요.");
         return result.Values.ToList();
+    }
+    private static bool ClipSegment(Point3 a, Point3 b, Envelope box, out Point3 ca, out Point3 cb)
+    {
+        ca=a; cb=b;
+        var dx=b.X-a.X; var dy=b.Y-a.Y;
+        var t0=0.0; var t1=1.0;
+        static bool Clip(double p, double q, ref double t0, ref double t1)
+        {
+            if(Math.Abs(p)<1e-12) return q>=0;
+            var r=q/p;
+            if(p<0) { if(r>t1) return false; if(r>t0) t0=r; }
+            else { if(r<t0) return false; if(r<t1) t1=r; }
+            return true;
+        }
+        if(!Clip(-dx,a.X-box.MinX,ref t0,ref t1)) return false;
+        if(!Clip(dx,box.MaxX-a.X,ref t0,ref t1)) return false;
+        if(!Clip(-dy,a.Y-box.MinY,ref t0,ref t1)) return false;
+        if(!Clip(dy,box.MaxY-a.Y,ref t0,ref t1)) return false;
+        ca=new(a.X+t0*dx,a.Y+t0*dy,a.Z+t0*(b.Z-a.Z));
+        cb=new(a.X+t1*dx,a.Y+t1*dy,a.Z+t1*(b.Z-a.Z));
+        return true;
     }
 }
